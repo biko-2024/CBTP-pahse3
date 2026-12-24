@@ -27,6 +27,14 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA') ?: (
+                    str_contains((string) env('DB_HOST', ''), 'tidbcloud.com')
+                    && file_exists('/etc/ssl/certs/ca-certificates.crt')
+                        ? '/etc/ssl/certs/ca-certificates.crt'
+                        : null
+                ),
+            ]) : [],
         ],
     ],
 
