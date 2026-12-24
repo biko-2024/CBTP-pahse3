@@ -25,15 +25,30 @@ export function AuthProvider({ children }) {
     localStorage.setItem('user', JSON.stringify(userData))
   }
 
+  const persistSession = (userData, token) => {
+    if (!token || typeof token !== 'string') {
+      throw new Error('Authentication token missing from server response')
+    }
+    localStorage.setItem('token', token)
+    localStorage.setItem('user', JSON.stringify(userData))
+    if (api.defaults?.headers?.common) {
+      api.defaults.headers.common.Authorization = `Bearer ${token}`
+    }
+    setUser(userData)
+  }
+
   const clearAuth = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
+    if (api.defaults?.headers?.common) {
+      delete api.defaults.headers.common.Authorization
+    }
     setUser(null)
   }
 
   const refreshUser = async () => {
     const token = localStorage.getItem('token')
-    if (!token) return null
+    if (!token || token === 'undefined' || token === 'null') return null
 
     try {
       const response = await api.get('/me')
@@ -81,9 +96,7 @@ export function AuthProvider({ children }) {
       setError(null)
       const response = await api.post('/register', data)
       const { user, token } = response.data
-      localStorage.setItem('token', token)
-      localStorage.setItem('user', JSON.stringify(user))
-      setUser(user)
+      persistSession(user, token)
       return user
     } catch (err) {
       const message = err.response?.data?.error || 'Registration failed'
@@ -97,9 +110,7 @@ export function AuthProvider({ children }) {
       setError(null)
       const response = await api.post('/login', { email, password })
       const { user, token } = response.data
-      localStorage.setItem('token', token)
-      localStorage.setItem('user', JSON.stringify(user))
-      setUser(user)
+      persistSession(user, token)
       return user
     } catch (err) {
       const message = err.response?.data?.error || 'Login failed'

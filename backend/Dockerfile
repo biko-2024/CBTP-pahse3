@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         pcntl \
         pdo_mysql \
         zip \
-    && a2enmod rewrite \
+    && a2enmod rewrite setenvif \
     && rm -rf /var/lib/apt/lists/*
 
 # Configure PHP upload limits to match public/index.php
@@ -28,16 +28,17 @@ RUN { \
     echo 'memory_limit=256M'; \
 } > /usr/local/etc/php/conf.d/uploads.ini
 
-# Configure Apache DocumentRoot to Laravel's public/ directory and enable API routing fallback
+# Configure Apache DocumentRoot to Laravel's public/ directory and preserve Authorization header for Sanctum
 RUN sed -ri 's!/var/www/html!/var/www/html/public!g' \
         /etc/apache2/sites-available/000-default.conf \
         /etc/apache2/apache2.conf \
     && printf '%s\n' \
+        'CGIPassAuth On' \
+        'SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1' \
         '<Directory /var/www/html/public>' \
         '    Options -Indexes +FollowSymLinks' \
         '    AllowOverride All' \
         '    Require all granted' \
-        '    FallbackResource /index.php' \
         '</Directory>' \
         > /etc/apache2/conf-available/laravel.conf \
     && a2enconf laravel
