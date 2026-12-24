@@ -76,6 +76,7 @@ RUN printf '%s\n' \
     'php artisan route:clear' \
     'php artisan view:clear' \
     'php artisan migrate --force' \
+    'if [ "${AUTO_SEED_ADMINS:-false}" = "true" ]; then php artisan db:seed --class=AdminSeeder --force; fi' \
     'if [ "${AUTO_SEED_PRODUCTS:-false}" = "true" ]; then php artisan db:seed --class=SupplierSeeder --force && php artisan db:seed --class=ProductSeeder --force; fi' \
     'php artisan config:cache' \
     'php artisan route:cache' \

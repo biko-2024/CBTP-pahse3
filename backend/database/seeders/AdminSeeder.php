@@ -30,24 +30,40 @@ class AdminSeeder extends Seeder
         ];
 
         foreach ($users as $user) {
-            $created = User::updateOrCreate(
-                ['email' => $user['email']],
-                [
-                    'name' => $user['name'],
-                    'phone' => $user['phone'],
-                    'kebele_id' => $user['kebele_id'],
-                    'coupon_id' => $user['coupon_id'] ?? null,
-                    'password' => Hash::make($user['password']),
-                    'role' => $user['role'],
-                    'access_level' => $user['access_level'] ?? null,
-                    'is_verified' => $user['is_verified'],
-                    'account_balance' => $user['account_balance'] ?? 0,
-                    'membership_status' => 'active',
-                    'manager_kebele' => $user['role'] === 'manager' ? 'Bosa Addis Kebele' : null,
-                    'verification_kebele' => $user['role'] === 'member' ? 'Bosa Addis Kebele' : null,
-                    'verification_submitted_at' => $user['role'] === 'member' ? now()->subDays(rand(1, 10)) : null,
-                ]
-            );
+            $existing = User::withTrashed()->where('email', $user['email'])->first();
+
+            if ($existing) {
+                if (!$existing->trashed()) {
+                    $updates = [];
+                    if ($user['role'] === 'manager' && !$existing->manager_kebele) {
+                        $updates['manager_kebele'] = 'Bosa Addis Kebele';
+                    }
+                    if ($user['role'] === 'member' && !$existing->verification_kebele) {
+                        $updates['verification_kebele'] = 'Bosa Addis Kebele';
+                    }
+                    if ($updates) {
+                        $existing->update($updates);
+                    }
+                }
+                continue;
+            }
+
+            $created = User::create([
+                'email' => $user['email'],
+                'name' => $user['name'],
+                'phone' => $user['phone'],
+                'kebele_id' => $user['kebele_id'],
+                'coupon_id' => $user['coupon_id'] ?? null,
+                'password' => Hash::make($user['password']),
+                'role' => $user['role'],
+                'access_level' => $user['access_level'] ?? null,
+                'is_verified' => $user['is_verified'],
+                'account_balance' => $user['account_balance'] ?? 0,
+                'membership_status' => 'active',
+                'manager_kebele' => $user['role'] === 'manager' ? 'Bosa Addis Kebele' : null,
+                'verification_kebele' => $user['role'] === 'member' ? 'Bosa Addis Kebele' : null,
+                'verification_submitted_at' => $user['role'] === 'member' ? now()->subDays(rand(1, 10)) : null,
+            ]);
 
             if (($user['account_balance'] ?? 0) > 0 && $created->walletTransactions()->count() === 0) {
                 WalletTransaction::create([
