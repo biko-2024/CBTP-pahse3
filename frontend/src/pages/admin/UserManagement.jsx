@@ -9,6 +9,7 @@ import api from '../../services/api'
 import { getKebeleSuggestions } from '../../data/ethiopiaLocations'
 import { useAuth } from '../../hooks/useAuth'
 import { useLanguage } from '../../context/LanguageContext'
+import { resolveStorageUrl } from '../../utils/storageUrl'
 
 export default function UserManagement() {
   const { user: currentUser } = useAuth()
@@ -23,12 +24,12 @@ export default function UserManagement() {
   const [accessLevel, setAccessLevel] = useState('')
   const [selectedRole, setSelectedRole] = useState('member')
   const [managerKebele, setManagerKebele] = useState('')
+  const [idImageError, setIdImageError] = useState(false)
+  const [couponImageError, setCouponImageError] = useState(false)
 
-  const apiBase = import.meta.env.VITE_API_URL || ''
   const isManagerView = currentUser?.role === 'manager'
-  const publicBase = apiBase.endsWith('/api') ? apiBase.slice(0, -4) : apiBase
-  const selectedImageUrl = selectedUser?.kebele_id_image_path ? `${publicBase}/storage/${selectedUser.kebele_id_image_path}` : null
-  const selectedCouponImageUrl = selectedUser?.coupon_id_image_path ? `${publicBase}/storage/${selectedUser.coupon_id_image_path}` : null
+  const selectedImageUrl = selectedUser?.kebele_id_image_path ? resolveStorageUrl(selectedUser.kebele_id_image_path) : null
+  const selectedCouponImageUrl = selectedUser?.coupon_id_image_path ? resolveStorageUrl(selectedUser.coupon_id_image_path) : null
   const canAdjustSelectedWallet = selectedUser?.role === 'member'
   const managerKebeleSuggestions = useMemo(() => {
     const kebeles = getKebeleSuggestions('', '', '', managerKebele)
@@ -71,6 +72,8 @@ export default function UserManagement() {
     setManagerKebele(user.manager_kebele || '')
     setWalletAmount('')
     setWalletDescription('')
+    setIdImageError(false)
+    setCouponImageError(false)
   }
 
   const updateAccess = async () => {
@@ -318,7 +321,18 @@ export default function UserManagement() {
                 <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Kebele ID / Fayda ID</p>
                 {selectedImageUrl ? (
                   <div className="mt-3 space-y-2">
-                    <img src={selectedImageUrl} alt="Kebele ID / Fayda ID" className="max-h-72 w-full rounded-lg border border-slate-200 object-contain" />
+                    {idImageError ? (
+                      <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+                        Preview could not load. The file may have been cleared by a server restart or uploaded as a PDF/HEIC.
+                      </p>
+                    ) : (
+                      <img
+                        src={selectedImageUrl}
+                        alt="Kebele ID / Fayda ID"
+                        className="max-h-72 w-full rounded-lg border border-slate-200 object-contain"
+                        onError={() => setIdImageError(true)}
+                      />
+                    )}
                     <a href={selectedImageUrl} target="_blank" rel="noreferrer" className="text-sm font-bold text-amber-700">Open full image</a>
                   </div>
                 ) : (
@@ -329,7 +343,18 @@ export default function UserManagement() {
                 <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Coupon ID Image</p>
                 {selectedCouponImageUrl ? (
                   <div className="mt-3 space-y-2">
-                    <img src={selectedCouponImageUrl} alt="Coupon ID" className="max-h-72 w-full rounded-lg border border-slate-200 object-contain" />
+                    {couponImageError ? (
+                      <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+                        Preview could not load. The file may have been cleared by a server restart or uploaded as a PDF/HEIC.
+                      </p>
+                    ) : (
+                      <img
+                        src={selectedCouponImageUrl}
+                        alt="Coupon ID"
+                        className="max-h-72 w-full rounded-lg border border-slate-200 object-contain"
+                        onError={() => setCouponImageError(true)}
+                      />
+                    )}
                     <a href={selectedCouponImageUrl} target="_blank" rel="noreferrer" className="text-sm font-bold text-amber-700">Open coupon image</a>
                   </div>
                 ) : (
