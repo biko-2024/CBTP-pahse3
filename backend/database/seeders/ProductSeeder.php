@@ -177,7 +177,7 @@ class ProductSeeder extends Seeder
 
             Product::updateOrCreate(
                 ['name' => $product['name']],
-                $product + ['is_active' => true]
+                $product + ['is_active' => true, 'kebele' => 'Bosa Addis Kebele']
             );
         }
     }

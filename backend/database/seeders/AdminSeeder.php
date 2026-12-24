@@ -43,6 +43,8 @@ class AdminSeeder extends Seeder
                     'is_verified' => $user['is_verified'],
                     'account_balance' => $user['account_balance'] ?? 0,
                     'membership_status' => 'active',
+                    'manager_kebele' => $user['role'] === 'manager' ? 'Bosa Addis Kebele' : null,
+                    'verification_kebele' => $user['role'] === 'member' ? 'Bosa Addis Kebele' : null,
                     'verification_submitted_at' => $user['role'] === 'member' ? now()->subDays(rand(1, 10)) : null,
                 ]
             );
