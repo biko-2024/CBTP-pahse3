@@ -54,22 +54,22 @@ RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoload
 # Copy application source
 COPY . .
 
-# Remove committed bootstrap caches referencing dev-only packages and regenerate prod autoload/discovery
+# Remove committed bootstrap caches referencing dev-only packages and regenerate prod autoload without running scripts during build
 RUN rm -f bootstrap/cache/*.php \
-    && mkdir -p storage/app/public storage/app/tmp storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
-    && composer dump-autoload --optimize --no-dev --no-interaction \
-    && php artisan package:discover --ansi \
+    && mkdir -p storage/app/public storage/app/tmp storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && composer dump-autoload --optimize --no-dev --no-interaction --no-scripts \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R ug+rwX storage bootstrap/cache
 
-# Startup script: bind Apache to Render's PORT, run migrations, cache config/routes/views, and start Apache
+# Startup script: bind Apache to Render's PORT, discover packages, run migrations, cache config/routes/views, and start Apache
 RUN printf '%s\n' \
     '#!/bin/sh' \
     'set -e' \
     'PORT="${PORT:-10000}"' \
     'sed -ri "s/^(Listen )[0-9]+/\1${PORT}/" /etc/apache2/ports.conf' \
     'sed -ri "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${PORT}>/g" /etc/apache2/sites-available/000-default.conf' \
-    'mkdir -p storage/app/public storage/app/tmp storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache' \
+    'mkdir -p storage/app/public storage/app/tmp storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache' \
+    'php artisan package:discover --ansi' \
     'php artisan storage:link || true' \
     'php artisan config:clear' \
     'php artisan route:clear' \
