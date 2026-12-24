@@ -33,12 +33,12 @@ RUN sed -ri 's!/var/www/html!/var/www/html/public!g' \
         /etc/apache2/sites-available/000-default.conf \
         /etc/apache2/apache2.conf \
     && printf '%s\n' \
-        'CGIPassAuth On' \
         'SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1' \
         '<Directory /var/www/html/public>' \
         '    Options -Indexes +FollowSymLinks' \
         '    AllowOverride All' \
         '    Require all granted' \
+        '    CGIPassAuth On' \
         '</Directory>' \
         > /etc/apache2/conf-available/laravel.conf \
     && a2enconf laravel
